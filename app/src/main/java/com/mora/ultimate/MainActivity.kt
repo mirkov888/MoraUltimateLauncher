@@ -32,6 +32,8 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private val MoraPurple = Color(0xFFB9A0FF)
 private val MoraBg = Color(0xFF111018)
@@ -41,7 +43,7 @@ data class LaunchApp(
     val label: String,
     val packageName: String,
     val className: String,
-    val icon: android.graphics.drawable.Drawable
+    val icon: Bitmap
 ) {
     val id: String get() = "$packageName/$className"
 }
@@ -49,16 +51,34 @@ data class LaunchApp(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val apps = loadApps()
         val preferences = getSharedPreferences("mora_launcher", MODE_PRIVATE)
-        val savedFavorites = preferences.getStringSet("favorites", emptySet()).orEmpty()
+        val savedFavorites = preferences.getStringSet("favorites", emptySet()).orEmpty().toSet()
         setContent {
+            var apps by remember { mutableStateOf<List<LaunchApp>>(emptyList()) }
+            var loading by remember { mutableStateOf(true) }
+            var refreshRate by remember { mutableFloatStateOf(readRefreshRate()) }
             MoraLauncherUI(
                 apps = apps,
+                isLoading = loading,
+                refreshRate = refreshRate,
                 initialFavorites = savedFavorites,
                 onFavoritesChanged = { preferences.edit().putStringSet("favorites", it.toSet()).apply() },
                 onLaunch = ::launchApp
             )
+            LaunchedEffect(Unit) {
+                apps = withContext(Dispatchers.IO) { loadApps() }
+                loading = false
+            }
+            DisposableEffect(Unit) {
+                val manager = getSystemService(android.hardware.display.DisplayManager::class.java)
+                val listener = object : android.hardware.display.DisplayManager.DisplayListener {
+                    override fun onDisplayAdded(displayId: Int) = Unit
+                    override fun onDisplayRemoved(displayId: Int) = Unit
+                    override fun onDisplayChanged(displayId: Int) { refreshRate = readRefreshRate() }
+                }
+                manager.registerDisplayListener(listener, android.os.Handler(mainLooper))
+                onDispose { manager.unregisterDisplayListener(listener) }
+            }
         }
     }
 
@@ -71,12 +91,25 @@ class MainActivity : ComponentActivity() {
                     label = it.loadLabel(pm).toString(),
                     packageName = it.activityInfo.packageName,
                     className = it.activityInfo.name,
-                    icon = it.loadIcon(pm)
+                    icon = drawableToBitmap(it.loadIcon(pm))
                 )
             }
             .distinctBy { it.id }
             .sortedBy { it.label.lowercase() }
     }
+
+    private fun drawableToBitmap(drawable: android.graphics.drawable.Drawable): Bitmap {
+        val size = 96
+        return Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888).also { bitmap ->
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+        }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun readRefreshRate(): Float = runCatching {
+        windowManager.defaultDisplay.refreshRate.takeIf { it > 0f } ?: 60f
+    }.getOrDefault(60f)
 
     private fun launchApp(app: LaunchApp) {
         val intent = Intent(Intent.ACTION_MAIN).apply {
@@ -90,6 +123,8 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun MoraLauncherUI(
     apps: List<LaunchApp>,
+    isLoading: Boolean,
+    refreshRate: Float,
     initialFavorites: Set<String>,
     onFavoritesChanged: (Set<String>) -> Unit,
     onLaunch: (LaunchApp) -> Unit
@@ -125,9 +160,16 @@ private fun MoraLauncherUI(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Text("Mora Ultimate Settings", fontSize = 26.sp, color = MoraPurple)
-                    Text("Version 0.2.0 • Purple Dark theme")
+                    Text("Balanced • Adaptive performance")
+                    Card(colors = CardDefaults.cardColors(containerColor = MoraSurface)) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Text("Display refresh rate", color = MoraPurple)
+                            Text("${refreshRate.toInt()} Hz", fontSize = 28.sp, color = Color.White)
+                            Text("Reported by Android. Mora does not force a display mode; LineageOS manages refresh-rate policy.", color = Color.LightGray, fontSize = 12.sp)
+                        }
+                    }
+                    Text("App icons are prepared once during background loading.")
                     Text("Favorites are saved on this device.")
-                    Text("Coming next: icon packs, gestures, widgets, adaptive colors and drawer categories.")
                     Button(onClick = { settings = false }) { Text("Back to Home") }
                 }
 
@@ -153,7 +195,7 @@ private fun MoraLauncherUI(
                         columns = GridCells.Adaptive(100.dp),
                         contentPadding = PaddingValues(bottom = 24.dp)
                     ) {
-                        items(filtered, key = { it.id }) { app ->
+                        items(filtered, key = { it.id }, contentType = { "app-tile" }) { app ->
                             AppTile(
                                 app = app,
                                 favorite = app.id in favorites,
@@ -196,7 +238,7 @@ private fun MoraLauncherUI(
                             modifier = Modifier.weight(1f),
                             contentPadding = PaddingValues(bottom = 16.dp)
                         ) {
-                            items(favoriteApps, key = { it.id }) { app ->
+                            items(favoriteApps, key = { it.id }, contentType = { "app-tile" }) { app ->
                                 AppTile(
                                     app = app,
                                     favorite = true,
@@ -237,18 +279,8 @@ private fun AppTile(
         Modifier.fillMaxWidth().padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val iconBitmap = remember(app.icon) {
-            val drawable = app.icon
-            val width = drawable.intrinsicWidth.coerceAtLeast(1)
-            val height = drawable.intrinsicHeight.coerceAtLeast(1)
-            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            drawable.setBounds(0, 0, width, height)
-            drawable.draw(canvas)
-            bitmap.asImageBitmap()
-        }
         Image(
-            bitmap = iconBitmap,
+            bitmap = app.icon.asImageBitmap(),
             contentDescription = app.label,
             modifier = Modifier.size(48.dp).clickable(onClick = onLaunch)
         )
