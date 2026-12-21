@@ -191,21 +191,24 @@ private fun MoraLauncherUI(
                         singleLine = true
                     )
                     Spacer(Modifier.height(12.dp))
-                    LazyVerticalGrid(
-                        columns = GridCells.Adaptive(100.dp),
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        items(filtered, key = { it.id }, contentType = { "app-tile" }) { app ->
-                            AppTile(
-                                app = app,
-                                favorite = app.id in favorites,
-                                onLaunch = { onLaunch(app) },
-                                onFavorite = { toggleFavorite(app) }
-                            )
+                    when {
+                        isLoading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = MoraPurple)
                         }
-                    }
-                    if (filtered.isEmpty()) {
-                        Text("No apps found", color = Color.LightGray, modifier = Modifier.padding(16.dp))
+                        filtered.isEmpty() -> Text("No apps found", color = Color.LightGray, modifier = Modifier.padding(16.dp))
+                        else -> LazyVerticalGrid(
+                            columns = GridCells.Adaptive(100.dp),
+                            contentPadding = PaddingValues(bottom = 24.dp)
+                        ) {
+                            items(filtered, key = { it.id }, contentType = { "app-tile" }) { app ->
+                                AppTile(
+                                    app = app,
+                                    favorite = app.id in favorites,
+                                    onLaunch = { onLaunch(app) },
+                                    onFavorite = { toggleFavorite(app) }
+                                )
+                            }
+                        }
                     }
                 }
 
