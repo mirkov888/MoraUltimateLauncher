@@ -141,7 +141,7 @@ private fun MoraTheme(content: @Composable () -> Unit) {
     MaterialTheme(colorScheme = scheme, content = content)
 }
 
-private enum class LauncherScreen { HOME, APPS, WIDGETS, SETTINGS }
+private enum class LauncherScreen { HOME, APPS, WIDGETS, SETTINGS, ROOT }
 
 @Composable
 private fun MoraLauncherUI(
@@ -176,7 +176,8 @@ private fun MoraLauncherUI(
                 onLaunch, { screen = LauncherScreen.HOME; query = "" }, ::toggleFavorite
             )
             LauncherScreen.WIDGETS -> WidgetsScreen(batteryPercent) { screen = LauncherScreen.HOME }
-            LauncherScreen.SETTINGS -> SettingsScreen(apps.size) { screen = LauncherScreen.HOME }
+            LauncherScreen.SETTINGS -> SettingsScreen(apps.size, { screen = LauncherScreen.HOME }) { screen = LauncherScreen.ROOT }
+            LauncherScreen.ROOT -> RootTweaksScreen { screen = LauncherScreen.SETTINGS }
         }
     }
 }
@@ -361,7 +362,7 @@ private fun InfoCard(title: String, value: String, detail: String, modifier: Mod
 }
 
 @Composable
-private fun SettingsScreen(appCount: Int, onBack: () -> Unit) {
+private fun SettingsScreen(appCount: Int, onBack: () -> Unit, onRootTweaks: () -> Unit) {
     Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Settings", fontSize = 28.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
@@ -374,13 +375,14 @@ private fun SettingsScreen(appCount: Int, onBack: () -> Unit) {
         SettingsRow("Home screen", "Pinned apps and launcher navigation")
         SettingsRow("App library", "Search and manage favourite apps")
         SettingsRow("Performance", "Lazy icon loading and bounded 4 MB cache")
+        SettingsRow("Mora Root Tweaks", "Root access and kernel capability scanner", onRootTweaks)
         Text("More customization options will appear when they are implemented.", color = MoraMuted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(top = 14.dp))
     }
 }
 
 @Composable
-private fun SettingsRow(title: String, detail: String) {
-    Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+private fun SettingsRow(title: String, detail: String, onClick: (() -> Unit)? = null) {
+    Column(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(vertical = 12.dp)) {
         Text(title, fontWeight = FontWeight.SemiBold)
         Text(detail, color = MoraMuted, style = MaterialTheme.typography.bodySmall)
     }
