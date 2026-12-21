@@ -167,7 +167,7 @@ private fun MoraLauncherUI(
     Surface(Modifier.fillMaxSize(), color = MoraBlack) {
         when (screen) {
             LauncherScreen.HOME -> HomeScreen(
-                favorites, apps.size, isLoading, batteryPercent, iconLoader, onLaunch,
+                favoriteApps, apps.size, isLoading, batteryPercent, iconLoader, onLaunch,
                 { screen = LauncherScreen.APPS }, { screen = LauncherScreen.WIDGETS },
                 { screen = LauncherScreen.SETTINGS }, ::toggleFavorite
             )
