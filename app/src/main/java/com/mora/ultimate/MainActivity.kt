@@ -3,6 +3,8 @@ package com.mora.ultimate
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -26,7 +28,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.painter.DrawablePainter
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -235,8 +237,18 @@ private fun AppTile(
         Modifier.fillMaxWidth().padding(6.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        val iconBitmap = remember(app.icon) {
+            val drawable = app.icon
+            val width = drawable.intrinsicWidth.coerceAtLeast(1)
+            val height = drawable.intrinsicHeight.coerceAtLeast(1)
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            drawable.setBounds(0, 0, width, height)
+            drawable.draw(canvas)
+            bitmap.asImageBitmap()
+        }
         Image(
-            painter = DrawablePainter(app.icon),
+            bitmap = iconBitmap,
             contentDescription = app.label,
             modifier = Modifier.size(48.dp).clickable(onClick = onLaunch)
         )
