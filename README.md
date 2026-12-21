@@ -2,34 +2,36 @@
 
 An open-source Android launcher concept by Mora, built with Kotlin and Jetpack Compose.
 
-> **Status: MVP 0.1.0** — starter implementation. Not feature-parity with established launchers yet; test before daily use.
+> **Status: MVP 0.2.0** — early development. It can be selected as the Android Home app, but should be tested before daily use.
 
-## MVP features
+## Current features
 - Registers as an Android HOME launcher
 - Dark purple Mora home screen
-- App drawer for launchable apps
-- App name search/filter
-- Tap to launch installed apps
-- Basic settings placeholder
+- App drawer with app-name search
+- Launches installed apps
+- Pin and unpin favorite apps
+- Favorites persist locally across app restarts
+- Adaptive app grids
 
 ## Roadmap
-- [ ] Persist home layout and favorites
 - [ ] Home-screen widgets / widget host
 - [ ] Icon pack support
 - [ ] Gesture customization
 - [ ] Drawer modes and app categories
 - [ ] Material You dynamic color and theme engine
 - [ ] Adaptive animations and performance refinements
-- [ ] Optional Mora Shield integration via documented interfaces
+- [ ] Optional Mora Shield integration through documented interfaces
 
 ## Build
-Requirements: Android Studio, JDK 17, Android SDK 35.
+Requirements: JDK 17 and Android SDK 35.
 
-1. Open this repository in Android Studio and sync Gradle.
-2. Build via **Build > Build APK(s)** or run `gradle assembleDebug`.
-3. Install the debug APK and select **Mora Ultimate** as the default Home app.
+Open the project in Android Studio and sync Gradle, or build from a machine with Gradle 8.9 installed:
 
-GitHub Actions is configured to build a debug APK and upload it as a workflow artifact.
+```bash
+gradle assembleDebug
+```
+
+The GitHub Actions workflow builds a debug APK and uploads it as the `MoraUltimate-debug` artifact when the build succeeds.
 
 ## License
 MIT
