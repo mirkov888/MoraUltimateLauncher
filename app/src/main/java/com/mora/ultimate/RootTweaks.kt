@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class RootProbe(val title: String, val path: String, val value: String)
@@ -51,6 +52,7 @@ fun RootTweaksScreen(onBack: () -> Unit) {
     var hasRoot by remember { mutableStateOf(false) }
     var probes by remember { mutableStateOf<List<RootProbe>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
 
     suspend fun refresh() {
         isChecking = true
@@ -69,7 +71,7 @@ fun RootTweaksScreen(onBack: () -> Unit) {
                 Text("Mora Root Tweaks", style = MaterialTheme.typography.headlineSmall)
                 Text("Deteksi kemampuan kernel secara aman", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onClick = { kotlinx.coroutines.MainScope().launch { refresh() } }) {
+            IconButton(onClick = { scope.launch { refresh() } }) {
                 Icon(Icons.Default.Refresh, contentDescription = "Refresh")
             }
         }
