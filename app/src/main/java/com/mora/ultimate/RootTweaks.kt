@@ -32,10 +32,14 @@ private suspend fun probeRoot(): Pair<Boolean, List<RootProbe>> {
         "CPU governor" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor",
         "CPU available governors" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors",
         "CPU current frequency" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq",
-        "CPU frequency limits" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
+        "CPU minimum frequency" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq",
+        "CPU maximum frequency" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq",
+        "CPU available frequencies" to "/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_frequencies",
         "GPU devfreq" to "/sys/class/kgsl/kgsl-3d0/devfreq/governor",
         "GPU current frequency" to "/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq",
-        "ZRAM device" to "/sys/block/zram0/disksize",
+        "ZRAM device size" to "/sys/block/zram0/disksize",
+        "ZRAM algorithm" to "/sys/block/zram0/comp_algorithm",
+        "Thermal zone 0" to "/sys/class/thermal/thermal_zone0/temp",
         "I/O scheduler" to "/sys/block/sda/queue/scheduler",
         "TCP congestion control" to "/proc/sys/net/ipv4/tcp_congestion_control"
     )
