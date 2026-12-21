@@ -50,7 +50,11 @@ data class LaunchApp(
 }
 
 class MainActivity : ComponentActivity() {
-    private val iconCache by lazy { LruCache<String, Bitmap>(4 * 1024 * 1024) }
+    private val iconCache by lazy {
+        object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
+        }
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
